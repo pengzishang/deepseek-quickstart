@@ -1,323 +1,544 @@
-# 五子棋游戏 HTML 实现
-
-以下是一个完整的五子棋游戏 HTML 实现，所有代码都在一个 HTML 文件中：
-
 ```html
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>五子棋游戏</title>
-    <style>
-        body {
-            font-family: 'Microsoft YaHei', sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background-color: #f5f5dc;
-            margin: 0;
-            padding: 20px;
-        }
-        
-        h1 {
-            color: #8B4513;
-            margin-bottom: 10px;
-        }
-        
-        .game-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-top: 20px;
-        }
-        
-        .board {
-            display: grid;
-            grid-template-columns: repeat(15, 30px);
-            grid-template-rows: repeat(15, 30px);
-            background-color: #DEB887;
-            border: 2px solid #8B4513;
-            position: relative;
-        }
-        
-        .cell {
-            width: 30px;
-            height: 30px;
-            box-sizing: border-box;
-            position: relative;
-            cursor: pointer;
-        }
-        
-        .cell::before, .cell::after {
-            content: '';
-            position: absolute;
-            background-color: #000;
-        }
-        
-        .cell::before {
-            width: 100%;
-            height: 1px;
-            top: 50%;
-            left: 0;
-            transform: translateY(-50%);
-        }
-        
-        .cell::after {
-            width: 1px;
-            height: 100%;
-            left: 50%;
-            top: 0;
-            transform: translateX(-50%);
-        }
-        
-        .piece {
-            position: absolute;
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            top: 2px;
-            left: 2px;
-            z-index: 1;
-        }
-        
-        .black {
-            background: radial-gradient(circle at 30% 30%, #666, #000);
-            box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
-        }
-        
-        .white {
-            background: radial-gradient(circle at 30% 30%, #fff, #ccc);
-            box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
-        }
-        
-        .controls {
-            margin-top: 20px;
-            display: flex;
-            gap: 15px;
-        }
-        
-        button {
-            padding: 8px 15px;
-            background-color: #8B4513;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: background-color 0.3s;
-        }
-        
-        button:hover {
-            background-color: #A0522D;
-        }
-        
-        .status {
-            margin-top: 15px;
-            font-size: 18px;
-            font-weight: bold;
-            color: #8B4513;
-            height: 24px;
-        }
-        
-        .star-point {
-            position: absolute;
-            width: 6px;
-            height: 6px;
-            background-color: #000;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 1;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>五子棋 · 暗夜极简</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at 30% 20%, #0b1a2e, #030811);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      padding: 16px;
+    }
+
+    .game-wrapper {
+      background: rgba(10, 20, 35, 0.7);
+      backdrop-filter: blur(4px);
+      border-radius: 48px;
+      padding: 30px 30px 35px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), inset 0 1px 2px rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      width: fit-content;
+    }
+
+    .board-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      width: 520px;
+      height: 520px;
+      border-radius: 32px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 215, 150, 0.15);
+      background: #2d1f12;  /* fallback wood */
+      cursor: pointer;
+      transition: filter 0.2s;
+    }
+
+    canvas:active {
+      filter: brightness(1.02);
+    }
+
+    .info-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-top: 20px;
+      padding: 0 8px;
+    }
+
+    .turn-indicator {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(2px);
+      padding: 8px 20px 8px 18px;
+      border-radius: 60px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .turn-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #222;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5), inset 0 -2px 4px rgba(0,0,0,0.3);
+      transition: all 0.2s ease;
+    }
+
+    .turn-dot.black {
+      background: radial-gradient(circle at 35% 30%, #6a6a6a, #1a1a1a);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.7), inset 0 -2px 4px rgba(255,255,255,0.1);
+    }
+
+    .turn-dot.white {
+      background: radial-gradient(circle at 35% 30%, #f9f9f9, #c0c0c0);
+      box-shadow: 0 2px 8px rgba(200,200,200,0.3), inset 0 -2px 4px rgba(0,0,0,0.05);
+    }
+
+    .turn-label {
+      color: #cbd5e6;
+      font-weight: 400;
+      letter-spacing: 1px;
+      font-size: 1rem;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 14px;
+    }
+
+    .btn {
+      background: rgba(20, 30, 50, 0.7);
+      backdrop-filter: blur(2px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #e0e9f5;
+      padding: 8px 22px;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      backdrop-filter: blur(2px);
+    }
+
+    .btn:hover {
+      background: rgba(50, 70, 100, 0.7);
+      border-color: rgba(255, 215, 150, 0.3);
+      transform: scale(0.96);
+      color: white;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.5);
+    }
+
+    .btn:active {
+      transform: scale(0.92);
+    }
+
+    /* 模态框 —— 极简暗色 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.25s ease, visibility 0s 0.25s;
+      z-index: 999;
+    }
+
+    .modal-overlay.active {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity 0.25s ease, visibility 0s 0s;
+    }
+
+    .modal {
+      background: #111b29;
+      padding: 40px 50px 45px;
+      border-radius: 60px;
+      text-align: center;
+      max-width: 400px;
+      width: 90%;
+      border: 1px solid rgba(255, 215, 150, 0.15);
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.8), inset 0 1px 2px rgba(255,255,255,0.03);
+    }
+
+    .modal h2 {
+      font-size: 2.2rem;
+      font-weight: 300;
+      letter-spacing: 2px;
+      color: #f0e8d8;
+      text-shadow: 0 2px 10px rgba(210, 180, 140, 0.3);
+      margin-bottom: 6px;
+    }
+
+    .modal .winner-icon {
+      font-size: 4rem;
+      line-height: 1.2;
+      margin: 10px 0 6px;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.6));
+    }
+
+    .modal .winner-sub {
+      color: #b6c8da;
+      font-size: 1.1rem;
+      margin-bottom: 28px;
+      opacity: 0.8;
+    }
+
+    .modal .btn-modal {
+      background: rgba(200, 180, 150, 0.12);
+      border: 1px solid rgba(255, 215, 150, 0.25);
+      color: #e8dccc;
+      padding: 12px 48px;
+      border-radius: 60px;
+      font-size: 1.1rem;
+      font-weight: 400;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: 0.2s;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .modal .btn-modal:hover {
+      background: rgba(220, 200, 170, 0.2);
+      border-color: #dbb88c;
+      color: #fff5e6;
+      transform: scale(0.96);
+    }
+
+    @media (max-width: 580px) {
+      .game-wrapper {
+        padding: 16px;
+        border-radius: 32px;
+      }
+      canvas {
+        width: 320px;
+        height: 320px;
+      }
+      .info-panel {
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+      }
+      .turn-indicator {
+        padding: 4px 14px;
+      }
+      .btn {
+        padding: 6px 16px;
+        font-size: 0.8rem;
+      }
+      .modal {
+        padding: 30px 24px;
+      }
+      .modal h2 {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
 </head>
 <body>
-    <h1>五子棋游戏</h1>
-    <div class="game-container">
-        <div class="status" id="status">黑方回合</div>
-        <div class="board" id="board"></div>
-        <div class="controls">
-            <button id="restart">重新开始</button>
-            <button id="undo">悔棋</button>
-        </div>
+<div class="game-wrapper">
+  <div class="board-container">
+    <canvas id="boardCanvas" width="600" height="600"></canvas>
+    <div class="info-panel">
+      <div class="turn-indicator">
+        <span class="turn-dot black" id="turnDot"></span>
+        <span class="turn-label" id="turnLabel">黑棋走</span>
+      </div>
+      <div class="action-buttons">
+        <button class="btn" id="undoBtn">↩ 悔棋</button>
+        <button class="btn" id="restartBtn">⟳ 重来</button>
+      </div>
     </div>
+  </div>
+</div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const board = document.getElementById('board');
-            const statusDisplay = document.getElementById('status');
-            const restartButton = document.getElementById('restart');
-            const undoButton = document.getElementById('undo');
-            
-            const BOARD_SIZE = 15;
-            let currentPlayer = 'black';
-            let gameActive = true;
-            let gameState = Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(null));
-            let moveHistory = [];
-            
-            // 初始化棋盘
-            function initializeBoard() {
-                board.innerHTML = '';
-                
-                // 创建棋盘格子
-                for (let i = 0; i < BOARD_SIZE; i++) {
-                    for (let j = 0; j < BOARD_SIZE; j++) {
-                        const cell = document.createElement('div');
-                        cell.classList.add('cell');
-                        cell.dataset.row = i;
-                        cell.dataset.col = j;
-                        cell.addEventListener('click', handleCellClick);
-                        board.appendChild(cell);
-                    }
-                }
-                
-                // 添加星位点
-                const starPoints = [
-                    [3, 3], [3, 11], [3, 7],
-                    [11, 3], [11, 11], [11, 7],
-                    [7, 3], [7, 11], [7, 7]
-                ];
-                
-                starPoints.forEach(point => {
-                    const star = document.createElement('div');
-                    star.classList.add('star-point');
-                    star.style.left = `${(point[1] * 30) + 15}px`;
-                    star.style.top = `${(point[0] * 30) + 15}px`;
-                    board.appendChild(star);
-                });
-            }
-            
-            // 处理格子点击
-            function handleCellClick(e) {
-                if (!gameActive) return;
-                
-                const row = parseInt(e.target.dataset.row);
-                const col = parseInt(e.target.dataset.col);
-                
-                // 如果该位置已有棋子，则不能下
-                if (gameState[row][col] !== null) return;
-                
-                // 记录这一步
-                moveHistory.push({row, col, player: currentPlayer});
-                
-                // 更新游戏状态
-                gameState[row][col] = currentPlayer;
-                
-                // 在棋盘上放置棋子
-                const piece = document.createElement('div');
-                piece.classList.add('piece', currentPlayer);
-                e.target.appendChild(piece);
-                
-                // 检查是否获胜
-                if (checkWin(row, col)) {
-                    statusDisplay.textContent = `${currentPlayer === 'black' ? '黑方' : '白方'}获胜！`;
-                    gameActive = false;
-                    return;
-                }
-                
-                // 切换玩家
-                currentPlayer = currentPlayer === 'black' ? 'white' : 'black';
-                statusDisplay.textContent = `${currentPlayer === 'black' ? '黑方' : '白方'}回合`;
-            }
-            
-            // 检查是否获胜
-            function checkWin(row, col) {
-                const directions = [
-                    [0, 1],   // 水平
-                    [1, 0],    // 垂直
-                    [1, 1],    // 对角线
-                    [1, -1]    // 反对角线
-                ];
-                
-                for (const [dx, dy] of directions) {
-                    let count = 1;
-                    
-                    // 正向检查
-                    for (let i = 1; i <= 4; i++) {
-                        const newRow = row + i * dx;
-                        const newCol = col + i * dy;
-                        
-                        if (newRow < 0 || newRow >= BOARD_SIZE || newCol < 0 || newCol >= BOARD_SIZE) break;
-                        if (gameState[newRow][newCol] !== currentPlayer) break;
-                        
-                        count++;
-                    }
-                    
-                    // 反向检查
-                    for (let i = 1; i <= 4; i++) {
-                        const newRow = row - i * dx;
-                        const newCol = col - i * dy;
-                        
-                        if (newRow < 0 || newRow >= BOARD_SIZE || newCol < 0 || newCol >= BOARD_SIZE) break;
-                        if (gameState[newRow][newCol] !== currentPlayer) break;
-                        
-                        count++;
-                    }
-                    
-                    if (count >= 5) return true;
-                }
-                
-                return false;
-            }
-            
-            // 重新开始游戏
-            function restartGame() {
-                gameState = Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(null));
-                currentPlayer = 'black';
-                gameActive = true;
-                moveHistory = [];
-                statusDisplay.textContent = '黑方回合';
-                initializeBoard();
-            }
-            
-            // 悔棋
-            function undoMove() {
-                if (moveHistory.length === 0 || !gameActive) return;
-                
-                const lastMove = moveHistory.pop();
-                gameState[lastMove.row][lastMove.col] = null;
-                
-                const cell = document.querySelector(`[data-row="${lastMove.row}"][data-col="${lastMove.col}"]`);
-                cell.innerHTML = '';
-                
-                currentPlayer = lastMove.player;
-                statusDisplay.textContent = `${currentPlayer === 'black' ? '黑方' : '白方'}回合`;
-            }
-            
-            // 事件监听
-            restartButton.addEventListener('click', restartGame);
-            undoButton.addEventListener('click', undoMove);
-            
-            // 初始化游戏
-            initializeBoard();
-        });
-    </script>
+<!-- 胜利模态框 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="winner-icon" id="winnerIcon">⚫</div>
+    <h2 id="winnerTitle">黑方胜</h2>
+    <div class="winner-sub" id="winnerSub">棋高一着 · 暗夜称王</div>
+    <button class="btn-modal" id="modalRestartBtn">再来一局</button>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const canvas = document.getElementById('boardCanvas');
+    const ctx = canvas.getContext('2d');
+    const turnDot = document.getElementById('turnDot');
+    const turnLabel = document.getElementById('turnLabel');
+    const undoBtn = document.getElementById('undoBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const winnerTitle = document.getElementById('winnerTitle');
+    const winnerIcon = document.getElementById('winnerIcon');
+    const winnerSub = document.getElementById('winnerSub');
+    const modalRestartBtn = document.getElementById('modalRestartBtn');
+
+    // 棋盘配置
+    const BOARD_SIZE = 15;             // 15x15 标准
+    const CELL_SIZE = canvas.width / BOARD_SIZE;  // 40px
+    const RADIUS = CELL_SIZE * 0.42;   // 棋子半径
+    const OFFSET = CELL_SIZE / 2;
+
+    // 游戏状态
+    let board = Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(null)); // 'black' 或 'white'
+    let currentPlayer = 'black';       // 黑先
+    let gameOver = false;
+    let history = [];                 // 存储 { row, col, player }
+
+    // 绘制函数 =============================================
+    function drawBoard() {
+      // 木质底色 (深色胡桃木)
+      const woodGradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      woodGradient.addColorStop(0, '#3e2b1c');
+      woodGradient.addColorStop(0.3, '#2f1f12');
+      woodGradient.addColorStop(0.7, '#4a3422');
+      woodGradient.addColorStop(1, '#1f140c');
+      ctx.fillStyle = woodGradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 木纹细线 (增加质感)
+      ctx.strokeStyle = 'rgba(80, 55, 35, 0.2)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 30; i++) {
+        const y = 10 + i * 22;
+        ctx.beginPath();
+        ctx.moveTo(0, y + Math.sin(i) * 4);
+        ctx.lineTo(canvas.width, y + 8 + Math.sin(i*1.3) * 6);
+        ctx.stroke();
+      }
+
+      // 网格线 (高对比度暗金)
+      ctx.strokeStyle = '#d6c09a';
+      ctx.lineWidth = 1.6;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      ctx.shadowBlur = 4;
+
+      // 画线
+      for (let i = 0; i < BOARD_SIZE; i++) {
+        const pos = i * CELL_SIZE + OFFSET;
+        ctx.beginPath();
+        ctx.moveTo(OFFSET, pos);
+        ctx.lineTo(canvas.width - OFFSET, pos);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pos, OFFSET);
+        ctx.lineTo(pos, canvas.height - OFFSET);
+        ctx.stroke();
+      }
+
+      // 天元 / 星位 (小圆点)
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#d6c09a';
+      const starPoints = [3, 7, 11]; // 五子棋常见星位
+      for (let r of starPoints) {
+        for (let c of starPoints) {
+          ctx.beginPath();
+          ctx.arc(c * CELL_SIZE + OFFSET, r * CELL_SIZE + OFFSET, 4, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+      }
+      // 额外两个星位 (边路)
+      const sideStars = [[3, 11], [11, 3], [3, 3], [11, 11]];
+      for (let [c, r] of sideStars) {
+        ctx.beginPath();
+        ctx.arc(c * CELL_SIZE + OFFSET, r * CELL_SIZE + OFFSET, 3.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+    }
+
+    // 绘制棋子 (带立体感)
+    function drawPiece(row, col, player) {
+      const x = col * CELL_SIZE + OFFSET;
+      const y = row * CELL_SIZE + OFFSET;
+      const gradient = ctx.createRadialGradient(x - 6, y - 6, 4, x, y, RADIUS * 1.3);
+
+      if (player === 'black') {
+        gradient.addColorStop(0, '#6e6e6e');
+        gradient.addColorStop(0.4, '#2a2a2a');
+        gradient.addColorStop(0.8, '#0a0a0a');
+        gradient.addColorStop(1, '#1f1f1f');
+      } else {
+        gradient.addColorStop(0, '#ffffff');
+        gradient.addColorStop(0.3, '#f0f0f0');
+        gradient.addColorStop(0.7, '#d0d0d0');
+        gradient.addColorStop(1, '#a0a0a0');
+      }
+
+      ctx.shadowColor = player === 'black' ? 'rgba(0,0,0,0.8)' : 'rgba(180,180,180,0.4)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 3;
+
+      ctx.beginPath();
+      ctx.arc(x, y, RADIUS, 0, 2 * Math.PI);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      // 高光
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      const highlight = ctx.createRadialGradient(x - 8, y - 8, 2, x - 4, y - 4, RADIUS * 0.5);
+      highlight.addColorStop(0, 'rgba(255,255,255,0.55)');
+      highlight.addColorStop(0.6, 'rgba(255,255,255,0.05)');
+      highlight.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.beginPath();
+      ctx.arc(x, y, RADIUS, 0, 2 * Math.PI);
+      ctx.fillStyle = highlight;
+      ctx.fill();
+
+      // 边缘光晕 (加强立体)
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = player === 'black' ? 'rgba(30,30,30,0.3)' : 'rgba(200,200,200,0.2)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(x, y, RADIUS - 1, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+
+    // 渲染全部
+    function render() {
+      drawBoard();
+      // 绘制所有棋子
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          if (board[r][c]) {
+            drawPiece(r, c, board[r][c]);
+          }
+        }
+      }
+      // 更新指示器
+      if (!gameOver) {
+        turnDot.className = 'turn-dot ' + currentPlayer;
+        turnLabel.textContent = currentPlayer === 'black' ? '黑棋走' : '白棋走';
+      } else {
+        // 游戏结束时不改变指示器，保留胜利方
+      }
+    }
+
+    // 检查五子连线 (返回 'black' 或 'white' 或 null)
+    function checkWinner(row, col, player) {
+      // 四个方向向量: 水平, 垂直, 主对角线, 副对角线
+      const directions = [[1, 0], [0, 1], [1, 1], [1, -1]];
+      for (let [dx, dy] of directions) {
+        let count = 1;
+        // 正方向
+        for (let step = 1; step < 5; step++) {
+          const nr = row + dx * step;
+          const nc = col + dy * step;
+          if (nr < 0 || nr >= BOARD_SIZE || nc < 0 || nc >= BOARD_SIZE) break;
+          if (board[nr][nc] === player) count++; else break;
+        }
+        // 负方向
+        for (let step = 1; step < 5; step++) {
+          const nr = row - dx * step;
+          const nc = col - dy * step;
+          if (nr < 0 || nr >= BOARD_SIZE || nc < 0 || nc >= BOARD_SIZE) break;
+          if (board[nr][nc] === player) count++; else break;
+        }
+        if (count >= 5) return player;
+      }
+      return null;
+    }
+
+    // 显示模态框
+    function showModal(winner) {
+      gameOver = true;
+      const isBlack = winner === 'black';
+      winnerIcon.textContent = isBlack ? '⚫' : '⚪';
+      winnerTitle.textContent = isBlack ? '黑方胜' : '白方胜';
+      winnerSub.textContent = isBlack ? '棋高一着 · 暗夜称王' : '白子耀世 · 逆转乾坤';
+      modalOverlay.classList.add('active');
+    }
+
+    // 落子逻辑
+    function placePiece(row, col) {
+      if (gameOver) return false;
+      if (row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) return false;
+      if (board[row][col] !== null) return false;
+
+      // 记录历史
+      history.push({ row, col, player: currentPlayer });
+      board[row][col] = currentPlayer;
+
+      // 检查胜利
+      const winner = checkWinner(row, col, currentPlayer);
+      if (winner) {
+        render();
+        showModal(winner);
+        return true;
+      }
+
+      // 切换玩家
+      currentPlayer = currentPlayer === 'black' ? 'white' : 'black';
+      render();
+      return true;
+    }
+
+    // 悔棋
+    function undoMove() {
+      if (gameOver) return;
+      if (history.length === 0) return;
+
+      const last = history.pop();
+      board[last.row][last.col] = null;
+      // 恢复上一步的玩家
+      currentPlayer = last.player;
+      render();
+    }
+
+    // 重新开始
+    function resetGame() {
+      board = Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(null));
+      currentPlayer = 'black';
+      gameOver = false;
+      history = [];
+      modalOverlay.classList.remove('active');
+      render();
+    }
+
+    // Canvas 点击事件
+    function handleCanvasClick(e) {
+      if (gameOver) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const mouseX = (e.clientX - rect.left) * scaleX;
+      const mouseY = (e.clientY - rect.top) * scaleY;
+
+      const col = Math.floor(mouseX / CELL_SIZE);
+      const row = Math.floor(mouseY / CELL_SIZE);
+      if (row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE) {
+        placePiece(row, col);
+      }
+    }
+
+    // 绑定事件
+    canvas.addEventListener('click', handleCanvasClick);
+    undoBtn.addEventListener('click', undoMove);
+    restartBtn.addEventListener('click', resetGame);
+    modalRestartBtn.addEventListener('click', resetGame);
+    // 点击遮罩关闭模态 (但为了体验, 仅点击按钮重置)
+    modalOverlay.addEventListener('click', function(e) {
+      if (e.target === modalOverlay) {
+        // 点击外部不关闭，防止误触，必须点击按钮
+      }
+    });
+
+    // 初始化
+    resetGame();
+  })();
+</script>
 </body>
 </html>
 ```
-
-## 游戏功能说明
-
-1. **基本规则**：
-   - 15×15 标准五子棋棋盘
-   - 黑方先行，轮流下子
-   - 先形成五子连线者获胜
-
-2. **游戏特性**：
-   - 显示当前回合玩家
-   - 获胜时显示获胜方
-   - 重新开始按钮
-   - 悔棋功能
-
-3. **界面设计**：
-   - 木质风格的棋盘
-   - 黑白棋子有立体效果
-   - 标出了传统五子棋的星位点
-
-4. **技术实现**：
-   - 纯 HTML/CSS/JavaScript 实现
-   - 使用 CSS Grid 布局棋盘
-   - 使用二维数组跟踪游戏状态
-   - 实现四方向获胜检查算法
-
-您可以将此代码保存为单个 HTML 文件，然后在浏览器中打开即可开始游戏。
